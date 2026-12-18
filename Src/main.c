@@ -611,9 +611,75 @@ int32_t doPidCalculations(struct fastPID* pidnow, int actual, int target)
     return pidnow->pid_output;
 }
 
+#ifdef USE_NES_80A_DEFAULTS
+static void applyNes80aDefaultSettings(void)
+{
+    memset(eepromBuffer.buffer, 0, sizeof(eepromBuffer.buffer));
+    eepromBuffer.reserved_0 = 1;
+    eepromBuffer.eeprom_version = EEPROM_VERSION;
+    eepromBuffer.version.major = VERSION_MAJOR;
+    eepromBuffer.version.minor = VERSION_MINOR;
+
+    eepromBuffer.max_ramp = 15;                     // Duty ramp rate 15 (1.5%/ms)
+    eepromBuffer.minimum_duty_cycle = 1;            // 최소 duty cycle 1
+    eepromBuffer.disable_stick_calibration = 1;     // 시험 중 스틱 캘리브레이션 진입 방지
+    eepromBuffer.absolute_voltage_cutoff = 10;
+    eepromBuffer.current_P = 100;
+    eepromBuffer.current_I = 0;
+    eepromBuffer.current_D = 100;
+    eepromBuffer.active_brake_power = 0;
+    eepromBuffer.brake_on_zero_throttle = 0;
+    eepromBuffer.demag_comp = 0;                    // 보호 동작 우선 제거
+
+    eepromBuffer.dir_reversed = 0;
+    eepromBuffer.bi_direction = 0;
+    eepromBuffer.use_sine_start = 0;
+    eepromBuffer.comp_pwm = 0;                      // 상보 PWM OFF
+    eepromBuffer.variable_pwm = 0;                  // 고정 20kHz (공명음 시험 기준선)
+    eepromBuffer.stuck_rotor_protection = 0;        // 보호 동작 제거
+    eepromBuffer.advance_level = 26;                // 26 - 10 = 16 -> 타이밍 15.0도
+    eepromBuffer.auto_advance = 0;                  // 고정 15도
+    eepromBuffer.pwm_frequency = 20;                // 20 kHz
+    eepromBuffer.startup_power = 50;                // Start power 50
+    eepromBuffer.motor_kv = 4;                      // (4 * 40) + 20 = 180KV (160KV 최근접 상위 스텝)
+    eepromBuffer.motor_poles = 42;                  // MM8071 42폴
+    eepromBuffer.brake_on_stop = 0;
+    eepromBuffer.stall_protection = 0;              // 보호 동작 제거
+    eepromBuffer.beep_volume = 5;
+    eepromBuffer.telemetry_on_interval = 0;
+
+    eepromBuffer.servo.low_threshold = 175;         // 1100us
+    eepromBuffer.servo.high_threshold = 75;         // 1900us
+    eepromBuffer.servo.neutral = 126;               // 1500us
+    eepromBuffer.servo.dead_band = 50;
+
+    eepromBuffer.low_voltage_cut_off = 0;           // 저전압 보호 제거
+    eepromBuffer.low_cell_volt_cutoff = 80;         // 3.30V (비활성)
+    eepromBuffer.rc_car_reverse = 0;
+    eepromBuffer.use_hall_sensors = 0;
+    eepromBuffer.sine_mode_changeover_thottle_level = 5;
+    eepromBuffer.drag_brake_strength = 10;
+    eepromBuffer.driving_brake_strength = 10;       // 10 = 데드타임 오버라이드 없음
+    eepromBuffer.limits.temperature = 255;          // 온도 보호 제거
+    eepromBuffer.limits.current = 40;               // 40 * 2 = 80A 전류 제한
+    eepromBuffer.sine_mode_power = 5;
+    eepromBuffer.input_type = SERVO_IN;             // PWM 입력 타입
+
+    eepromBuffer.can.telem_rate = 10;
+    eepromBuffer.can.require_zero_throttle = 1;
+}
+#endif
+
 void loadEEpromSettings()
 {
     read_flash_bin(eepromBuffer.buffer, eeprom_address, sizeof(eepromBuffer.buffer));
+#ifdef USE_NES_80A_DEFAULTS
+    if (eepromBuffer.reserved_0 == 0xFF || eepromBuffer.eeprom_version == 0xFF || eepromBuffer.eeprom_version == 0) {
+        applyNes80aDefaultSettings();
+        save_flash_nolib(eepromBuffer.buffer, sizeof(eepromBuffer.buffer), eeprom_address);
+    }
+    low_rpm_throttle_limit = 0; // 저속 스로틀 제한 보호 우선 제거
+#endif
     if(eepromBuffer.eeprom_version < 3){ // eeprom versions less than 3 had a firmware name string in these bytes 
       eepromBuffer.max_ramp = 160;    // 0.1% per ms to 25% per ms 
       eepromBuffer.minimum_duty_cycle = 1; // 0.2% to 51 percent
@@ -722,7 +788,7 @@ void loadEEpromSettings()
         throttle_max_at_low_rpm = throttle_max_at_low_rpm + dead_time_override;
         startup_max_duty_cycle = startup_max_duty_cycle + dead_time_override;
 #ifdef STMICRO
-        TIM1->BDTR |= dead_time_override;
+        TIM1->BDTR = (TIM1->BDTR & ~TIM_BDTR_DTG_Msk) | (dead_time_override & TIM_BDTR_DTG_Msk);
 #endif
 #ifdef ARTERY
         TMR1->brk |= dead_time_override;

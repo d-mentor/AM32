@@ -101,6 +101,7 @@ $$($(2)_BASENAME).bin: $$($(2)_BASENAME).elf
 	$(QUIET)$(xOBJCOPY) -O binary $$(<) $$@
 	$(QUIET)python3 Src/DroneCAN/set_app_signature.py $$@ $$(<)
 	$(QUIET)$(xOBJCOPY) $$(<) -O ihex $$(@:.bin=.hex)
+	$(QUIET)python3 tools/make_standalone.py $$(@:.bin=.hex) $$(@:.bin=_STANDALONE.hex) $(if $(call has_can_suffix,$(2)),0x08004000,0x08001000)
 	$(QUIET)$(CP) -f $$(<) $(OBJ)$(DSEP)debug.elf > $(NUL)
 
 # check for CAN support

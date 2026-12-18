@@ -81,6 +81,9 @@ const uint32_t MSIRangeTable[12] = {100000U,   200000U,   400000U,   800000U,  1
 
 void SystemInit(void)
 {
+  extern uint32_t g_pfnVectors;
+  SCB->VTOR = (uint32_t)&g_pfnVectors;
+
 #if defined(USER_VECT_TAB_ADDRESS)
   /* Configure the Vector Table location -------------------------------------*/
   SCB->VTOR = VECT_TAB_BASE_ADDRESS | VECT_TAB_OFFSET;

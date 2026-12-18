@@ -197,9 +197,15 @@ void MX_COMP1_Init(void)
   COMP_InitStruct.PowerMode = LL_COMP_POWERMODE_HIGHSPEED;
   COMP_InitStruct.InputPlus = LL_COMP_INPUT_PLUS_IO3;
   COMP_InitStruct.InputMinus = LL_COMP_INPUT_MINUS_IO5;
+#ifdef USE_NES_80A_DEFAULTS
+  COMP_InitStruct.InputHysteresis = LL_COMP_HYSTERESIS_MEDIUM;
+  COMP_InitStruct.OutputPolarity = LL_COMP_OUTPUTPOL_NONINVERTED;
+  COMP_InitStruct.OutputBlankingSource = LL_COMP_BLANKINGSRC_NONE;
+#else
   COMP_InitStruct.InputHysteresis = LL_COMP_HYSTERESIS_NONE;
   COMP_InitStruct.OutputPolarity = LL_COMP_OUTPUTPOL_NONINVERTED;
   COMP_InitStruct.OutputBlankingSource = LL_COMP_BLANKINGSRC_NONE;
+#endif
   LL_COMP_Init(COMP1, &COMP_InitStruct);
   LL_COMP_SetCommonWindowMode(__LL_COMP_COMMON_INSTANCE(COMP1), LL_COMP_WINDOWMODE_DISABLE);
 
@@ -351,6 +357,15 @@ void MX_TIM1_Init(void)
     TIM_OC_InitStruct.OCNState = LL_TIM_OCSTATE_DISABLE;
     LL_TIM_OC_Init(TIM1, LL_TIM_CHANNEL_CH4, &TIM_OC_InitStruct);
     LL_TIM_OC_DisableFast(TIM1, LL_TIM_CHANNEL_CH4);
+#ifdef USE_NES_80A_DEFAULTS
+    LL_TIM_OC_EnablePreload(TIM1, LL_TIM_CHANNEL_CH5);
+    TIM_OC_InitStruct.OCMode = LL_TIM_OCMODE_PWM1;
+    TIM_OC_InitStruct.OCState = LL_TIM_OCSTATE_DISABLE;
+    TIM_OC_InitStruct.OCNState = LL_TIM_OCSTATE_DISABLE;
+    TIM_OC_InitStruct.CompareValue = 160; // 80MHz: 160 ticks = 2.0us blanking
+    LL_TIM_OC_Init(TIM1, LL_TIM_CHANNEL_CH5, &TIM_OC_InitStruct);
+    LL_TIM_OC_DisableFast(TIM1, LL_TIM_CHANNEL_CH5);
+#endif
     LL_TIM_SetTriggerOutput(TIM1, LL_TIM_TRGO_RESET);
     LL_TIM_DisableMasterSlaveMode(TIM1);
     TIM_BDTRInitStruct.OSSRState = LL_TIM_OSSR_DISABLE;
@@ -725,6 +740,10 @@ void enableCorePeripherals()
     LL_TIM_CC_EnableChannel(TIM1,
     LL_TIM_CHANNEL_CH4);
     TIM1->CCR4 = 100; 
+#ifdef USE_NES_80A_DEFAULTS
+    LL_TIM_CC_EnableChannel(TIM1, LL_TIM_CHANNEL_CH5);
+    TIM1->CCR5 = 0; // 블랭킹 기본 OFF (필요 시 Live Expressions에서 COMP1->CSR 및 TIM1->CCR5 테스트)
+#endif
 
     /* Enable counter */
     LL_TIM_EnableCounter(TIM1);
