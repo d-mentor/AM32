@@ -682,7 +682,6 @@ void loadEEpromSettings()
         applyNes80aDefaultSettings();
         save_flash_nolib(eepromBuffer.buffer, sizeof(eepromBuffer.buffer), eeprom_address);
     }
-    low_rpm_throttle_limit = 0; // 저속 스로틀 제한 보호 우선 제거
 #endif
     if(eepromBuffer.eeprom_version < 3){ // eeprom versions less than 3 had a firmware name string in these bytes 
       eepromBuffer.max_ramp = 160;    // 0.1% per ms to 25% per ms 
