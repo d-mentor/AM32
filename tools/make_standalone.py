@@ -145,7 +145,7 @@ def create_default_eeprom_bin(is_can):
     ee[43] = 255  # limits.temperature = 255 (온도 보호 제거)
     ee[44] = 40   # limits.current = 40 (80A)
     ee[45] = 5    # sine_mode_power
-    ee[46] = 2    # input_type = SERVO_IN (PWM)
+    ee[46] = 5 if is_can else 0  # input_type: DRONECAN_IN (5) for CAN, AUTO_IN (0) otherwise
     ee[47] = 0    # auto_advance = 0
     ee[179] = 10  # can.telem_rate
     ee[180] = 1   # can.require_zero_throttle

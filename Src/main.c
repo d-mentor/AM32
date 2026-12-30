@@ -663,7 +663,11 @@ static void applyNes80aDefaultSettings(void)
     eepromBuffer.limits.temperature = 255;          // 온도 보호 제거
     eepromBuffer.limits.current = 40;               // 40 * 2 = 80A 전류 제한
     eepromBuffer.sine_mode_power = 5;
-    eepromBuffer.input_type = SERVO_IN;             // PWM 입력 타입
+#if DRONECAN_SUPPORT
+    eepromBuffer.input_type = DRONECAN_IN;          // DroneCAN 입력
+#else
+    eepromBuffer.input_type = AUTO_IN;              // AUTO (PWM/DShot 자동 감지)
+#endif
 
     eepromBuffer.can.telem_rate = 10;
     eepromBuffer.can.require_zero_throttle = 1;
